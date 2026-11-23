@@ -145,9 +145,6 @@ export const hitTest = (s:Shape, x:number, y:number) =>{
 }
 
 export const moveShape = (s:Shape, dx:number, dy:number) => {
-    
-    console.log("GrabShape:", s);
-    
     if(s.tool === 'pen') s.points.forEach(p => {p.x += dx; p.y += dy});
     else{s.start.x += dx; s.start.y += dy; s.end.x += dx; s.end.y += dy}
     invalidatePath(s);
