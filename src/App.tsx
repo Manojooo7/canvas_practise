@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import {Pen, Circle, Square, Triangle, Save, RemoveFormatting, type LucideIcon, Diamond, PenLine, TriangleRightIcon, Move} from 'lucide-react'
+import {Pen, Circle, Square, Triangle, Save, type LucideIcon, Diamond, PenLine, TriangleRightIcon, Move, EraserIcon, SplinePointerIcon} from 'lucide-react'
 import {Button} from '../components/ui/button'
 import {drawShape, hitTest, invalidatePath, isBoxTool, moveShape, type Shape} from "./shapesDrawer"
 type tool = {
@@ -15,6 +15,10 @@ const TOOLS:tool[] = [
   {
     label: "line",
     icon: PenLine
+  },
+  {
+    label: "pointer",
+    icon: SplinePointerIcon
   },
   {
     label: "circle",
@@ -42,7 +46,7 @@ const TOOLS:tool[] = [
   },  
 ]
 
-interface DrawingState {
+export interface DrawingState {
   draft: Shape | null,
   grabbed: Shape | null,
   isDrawing:boolean,
@@ -77,14 +81,14 @@ interface DrawingState {
       
   }
 
-  const clear = (c:CanvasRenderingContext2D, el:HTMLCanvasElement)=> c.clearRect(0, 0, el.clientWidth, el.clientHeight)
+  export const clear = (c:CanvasRenderingContext2D, el:HTMLCanvasElement)=> c.clearRect(0, 0, el.clientWidth, el.clientHeight)
     
   const render = (context:CanvasRenderingContext2D, canvas:HTMLCanvasElement, shapes:Shape[]):void => {
     clear(context, canvas)
     shapes.forEach(s => drawShape(context, s))
   }
 
-  const handleGetPosition=(event:MouseEvent, canvas:HTMLCanvasElement) => {
+  export const handleGetPosition=(event:MouseEvent, canvas:HTMLCanvasElement) => {
     const rect = canvas.getBoundingClientRect();
     const x = event.clientX - rect.left;
     const y = event.clientY - rect.top;
@@ -142,9 +146,8 @@ function App() {
         strokColor: '#000'
       }
 
-
-      if(tool === 'pen') state.draft = {...base, tool, closed: false, points:[{x,y}]}
-      else if(isBoxTool(tool)) state.draft = {...base, tool, start:{x,y}, end:{x,y}}
+      if(tool === 'pen') state.draft = {...base, tool, closed: false, points:[{x,y}]};
+      else if(isBoxTool(tool)) state.draft = {...base, tool, start:{x,y}, end:{x,y}};
     }
 
     const handleDrawing = (event:MouseEvent, canvas:HTMLCanvasElement, state:DrawingState, ctx:CanvasRenderingContext2D, redraw:()=> void) => {
@@ -161,12 +164,11 @@ function App() {
 
       if(!state.draft) return;
       if(state.draft.tool === 'pen') state.draft.points.push(p);
-      else state.draft.end = p
-      invalidatePath(state.draft)
+      else state.draft.end = p;
+      invalidatePath(state.draft);
       
-
-      clear(ctx, canvas)
-      drawShape(ctx, state.draft)
+      clear(ctx, canvas);
+      drawShape(ctx, state.draft);
     }
 
     const handleStopDrawing=(canvas:HTMLCanvasElement, state:DrawingState, ctx:CanvasRenderingContext2D, redraw:()=> void)=>{
@@ -176,50 +178,47 @@ function App() {
       if(state.draft){
         state.shapes.push(state.draft);
         state.draft = null;
-        clear(ctx, canvas)
-        redraw() 
+        clear(ctx, canvas);
+        redraw();
       }
     }
 
   useEffect(()=>{
     const canvas = canvasRef.current;
-    const previewCanvas = preveiewCanvasRef.current
+    const previewCanvas = preveiewCanvasRef.current;
     if(!canvas || !previewCanvas) return;
 
     const context = canvas.getContext('2d');
-    const previewCanvasContext = previewCanvas.getContext('2d')
+    const previewCanvasContext = previewCanvas.getContext('2d');
     if (!context || !previewCanvasContext) return;
 
     const state:DrawingState = drawingStateRef.current;
   
-    const redraw = () => render(context, canvas, state.shapes)
-    const resize= () => onResize(canvas, previewCanvas, redraw)
+    const redraw = () => render(context, canvas, state.shapes);
+    const resize= () => onResize(canvas, previewCanvas, redraw);
     
-    resize()
-    
-    // console.log(state.shapes);
+    resize();
 
     const startDrawing = (event:PointerEvent) => handleStartDrawing(event, previewCanvas, selectedToolRef.current, state);
 
-    const draw = (event:MouseEvent) => handleDrawing(event, previewCanvas, state, previewCanvasContext, redraw)
+    const draw = (event:MouseEvent) => handleDrawing(event, previewCanvas, state, previewCanvasContext, redraw);
 
-    const stopDrawing = () => handleStopDrawing(previewCanvas, state, previewCanvasContext, redraw) 
+    const stopDrawing = () => handleStopDrawing(previewCanvas, state, previewCanvasContext, redraw);
     
-    window.addEventListener('resize', resize)
+    window.addEventListener('resize', resize);
     previewCanvas.addEventListener('pointerdown', startDrawing);
     previewCanvas.addEventListener('pointermove', draw);
     previewCanvas.addEventListener('pointerup', stopDrawing);
     previewCanvas.addEventListener('pointercancel', stopDrawing)
 
     return () => {    
-      window.removeEventListener('resize', resize)
-      cancelAnimationFrame(raf)
+      window.removeEventListener('resize', resize);
+      cancelAnimationFrame(raf);
       previewCanvas.removeEventListener('pointerdown', startDrawing);
       previewCanvas.removeEventListener('pointermove', draw);
       previewCanvas.removeEventListener('pointerup', stopDrawing);
       previewCanvas.removeEventListener('pointercancel', stopDrawing)
     }
-
   },[]);
 
   
@@ -240,10 +239,18 @@ function App() {
   }
 
   const clearCanvas = () =>{
-    const canvas = preveiewCanvasRef.current;
-    const context = canvas?.getContext('2d')
-    if(!canvas || !context) return;
-    context.clearRect(0, 0, canvas.width, canvas.height)
+    const drawingState = drawingStateRef.current
+    const mainCanvas = canvasRef.current;
+    const mainCanvasContext = mainCanvas?.getContext('2d')
+    const previewCanvas = preveiewCanvasRef.current;
+    const previewCanvasContext = previewCanvas?.getContext('2d')
+    if(!mainCanvas || !mainCanvasContext || !previewCanvas || !previewCanvasContext) return;
+    clear(mainCanvasContext, mainCanvas)
+    clear(previewCanvasContext, previewCanvas)
+    drawingState.shapes.length = 0;
+    drawingState.draft = null;
+    drawingState.grabbed = null;
+    drawingState.isDrawing  = false
   }
 
   
@@ -262,7 +269,7 @@ const ACTIONS:ACTION[] = [
   },
   {
     label: "clear",
-    icon: RemoveFormatting,
+    icon: EraserIcon,
     action: clearCanvas
   }
 ]
