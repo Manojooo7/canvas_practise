@@ -228,7 +228,7 @@ const DrawingStore = create<DrawingStore>()((set, get) => ({
     handleSaveCanvas: () => {},
 
     handleStartDrawing: (event:PointerEvent) => {
-      let {isDrawing,previewCanvas,selectedTool, grabbed, shapes,lastX, lastY, draft} = get()
+      let {isDrawing, previewCanvas, selectedTool, grabbed, shapes,lastX, lastY, draft} = get()
       if(!previewCanvas) return;
       isDrawing= true;
       previewCanvas.setPointerCapture(event.pointerId);
@@ -251,7 +251,7 @@ const DrawingStore = create<DrawingStore>()((set, get) => ({
         strokColor: '#000'
       }
 
-      if(selectedTool === 'pen') draft = {...base, selectedTool, closed: false, points:[{x,y}]};
+      if(selectedTool === 'pen') draft = {...base, "pen", points:[{x,y}], closed: false};
       else if(isBoxTool(selectedTool)) draft = {...base, selectedTool, start:{x,y}, end:{x,y}};
     },
 
